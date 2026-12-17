@@ -1,0 +1,29 @@
+@using System.Text.Json
+@model JsonElement
+@if (Model.ValueKind == JsonValueKind.Array && Model.GetArrayLength() > 0 && Model[0].ValueKind == JsonValueKind.Object)
+{
+    var arr = Model;
+    var cols = arr[0].EnumerateObject().Select(p => p.Name).ToList();
+    <table class="grid">
+        <thead>
+            <tr>@foreach (var c in cols) {<th>@c</th>}</tr>
+        </thead>
+        <tbody>
+        @foreach (var row in arr.EnumerateArray())
+        {
+            <tr>
+            @foreach (var c in cols)
+            {
+                JsonElement? cell = null;
+                if (row.ValueKind == JsonValueKind.Object && row.TryGetProperty(c, out var v)) { cell = v; }
+                <td>@Fmt.Show(cell)</td>
+            }
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+else
+{
+    <p class="muted">Nothing to show.</p>
+}

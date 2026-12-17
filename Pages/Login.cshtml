@@ -1,0 +1,25 @@
+@page
+@model Invisus.Admin.Web.Pages.LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+<div class="login">
+    <div class="box">
+        <h1 class="logo">Invisus</h1>
+        <div class="sub">Console — sign in to continue</div>
+        <form method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <label>User name
+                <input asp-for="Username" autocomplete="username" autofocus />
+            </label>
+            <label>Password
+                <input asp-for="Password" type="password" autocomplete="current-password" placeholder="••••••••" />
+            </label>
+            @if (Model.Error != null)
+            {
+                <div class="callout callout-red">@Model.Error</div>
+            }
+            <button type="submit" class="btn btn-a btn-full">Sign in</button>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,349 @@
+@page
+@model Invisus.Admin.Web.Pages.Customers.DetailModel
+@using System.Text.Json
+@{
+    var c = Model.Customer!;
+    ViewData["Title"] = $"{c.FirstName} {c.LastName}";
+    var topline = $"CUSTID {c.CustomerId}";
+    if (c.AccountId is { } aid && aid.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(aid.GetString())) { topline = aid.GetString() + " · " + topline; }
+    var pill = Model.AccountPill;
+    var prof = Model.Profile;
+    var email = !string.IsNullOrWhiteSpace(prof?.Email) ? prof!.Email : c.Email;
+    var company = !string.IsNullOrWhiteSpace(prof?.Company) ? prof!.Company : c.CompanyName;
+}
+
+@if (Model.Message != null)
+{
+    <div class="callout callout-green">@Model.Message</div>
+}
+@if (Model.Error != null)
+{
+    <div class="callout callout-red">@Model.Error</div>
+}
+
+<div class="row row-70-30">
+    <div class="tile h110">
+        <div class="ch-top">@topline</div>
+        <div class="ch-name">
+            <h1>@c.FirstName @c.LastName</h1>
+            <span class="pill pill-@pill.Tone">@pill.Label</span>
+            @if (!string.IsNullOrWhiteSpace(c.Plan?.Name)) { <span class="pill pill-blue">@(c.Plan?.Name)</span> }
+        </div>
+        <div class="ch-contact">
+            @if (!string.IsNullOrWhiteSpace(email)) { <span>@Icons.Mail @email</span> }
+            @if (!string.IsNullOrWhiteSpace(prof?.Phone)) { <span>@Icons.Phone @DetailModel.FormatPhone(prof!.Phone)</span> }
+            @if (!string.IsNullOrWhiteSpace(Model.AddressLine)) { <span>@Icons.Pin @Model.AddressLine</span> }
+            @if (!string.IsNullOrWhiteSpace(company)) { <span>@Icons.Briefcase @company</span> }
+            <div class="actions">
+                <form method="post" asp-page-handler="Login" asp-route-id="@c.CustomerId" target="_blank" style="display:inline"><button type="submit" class="btn btn-sm" title="Sign in to the customer's account center in a new tab">@Icons.Key Login to account</button></form>
+                <button type="button" class="btn btn-sm btn-a" data-open="edit-info">Update information</button>
+                @if (User.HasClaim("super_admin", "true") && Model.AccountPill.Label != "Cancelled")
+                {
+                    <button type="button" class="btn btn-sm btn-danger" data-open="cancel-account">Cancel account</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-danger" disabled title="@(Model.AccountPill.Label == "Cancelled" ? "Already cancelled" : "Super admin only")">Cancel account</button>
+                }
+            </div>
+        </div>
+        @if (Model.ExtraError != null || Model.Extra?.Profile is { Ok: false }) { <div class="small muted" style="margin-top:6px">Phone and address could not be loaded.</div> }
+    </div>
+    <div class="tile tight h110">
+        <div class="tile-head"><span style="font-size:12px; font-weight:600">Alerts</span>
+            @if (Model.NewAlertTotal > 0) { <span class="pill pill-red">@Model.NewAlertTotal</span> }
+        </div>
+        @if (Model.ExtraError != null) { <div class="soon">@Model.ExtraError</div> }
+        else if (Model.Extra?.MonitoringAlerts is { Ok: false }) { <div class="soon">Could not load alerts.</div> }
+        else if (Model.MonitoringAlerts.Count == 0) { <div class="soon">No new monitoring alerts.</div> }
+        else
+        {
+            <div class="alert-list">
+            @foreach (var a in Model.MonitoringAlerts)
+            {
+                <div class="alert-row"><span class="dot dot-red"></span><span class="grow">@DetailModel.ServiceLabel(a.Service) · @a.MemberType</span><span class="muted">@a.NewCount new</span></div>
+            }
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row row-70-30">
+    <div class="row row-3" style="margin-bottom:0">
+        <div class="tile tight h210">
+            <div class="tile-head-split"><h2>Subscription</h2><button type="button" class="btn btn-sm" disabled title="Not available yet">Change plan</button></div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:3px">@(c.Plan?.Name ?? "—")</div>
+            @if (Model.Extra?.Subscription is { Ok: false } || Model.ExtraError != null)
+            {
+                <div class="soon">Could not load subscription.</div>
+            }
+            else
+            {
+                <div class="kv"><span>Billing</span><span>@Model.BillingText</span></div>
+                <div class="kv"><span>Start date</span><span>@DetailModel.DateText(Model.Sub?.StartDate)</span></div>
+                <div class="kv"><span>Next billing</span><span>@DetailModel.DateText(Model.Sub?.NextBilling)</span></div>
+                <div class="kv"><span>Promo code</span><span>@(string.IsNullOrWhiteSpace(Model.Sub?.PromoCode) ? "—" : Model.Sub!.PromoCode)</span></div>
+                <div class="kv"><span>Partner</span><span>@(string.IsNullOrWhiteSpace(Model.Sub?.Partner) ? "—" : Model.Sub!.Partner)</span></div>
+                <div class="kv"><span>Last login</span><span>@(string.IsNullOrWhiteSpace(c.LastLogin) ? "—" : c.LastLogin)</span></div>
+            }
+            <div class="grow"></div>
+            <button type="button" class="btn btn-sm btn-block" data-open="sub-details">See details &rsaquo;</button>
+        </div>
+        <div class="tile h210">
+            <h2>Billing information</h2>
+            @if (Model.Extra?.Billing is { Ok: false } || Model.ExtraError != null)
+            {
+                <div class="soon">Could not load billing.</div>
+            }
+            else
+            {
+                <div class="kv"><span>Card</span><span>@Model.CardLine</span></div>
+                <div class="kv"><span>Expires</span><span>@(string.IsNullOrWhiteSpace(Model.BillingInfo?.Expires) ? "—" : Model.BillingInfo!.Expires)</span></div>
+                <div class="kv"><span>Next billing</span><span>@Model.NextBillingText</span></div>
+                <div class="capslabel">Default processor</div>
+                <div class="readbox">@(string.IsNullOrWhiteSpace(Model.BillingInfo?.Processor) ? "—" : Model.BillingInfo!.Processor)</div>
+            }
+            <div class="grow"></div>
+            @if (User.HasClaim("super_admin", "true"))
+            {
+                <button type="button" class="btn btn-sm btn-a btn-block" data-open="update-payment">Update payment</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-block" disabled title="Super admin only">Update payment</button>
+            }
+        </div>
+        <div class="tile h210">
+            <h2>@("Members" + (Model.Members.Count > 0 ? " " + Model.Members.Count : ""))</h2>
+            @if (Model.Extra?.Members is { Ok: false } || Model.ExtraError != null) { <div class="soon">Could not load members.</div> }
+            else if (Model.Members.Count == 0) { <div class="soon">No members.</div> }
+            else
+            {
+                <div class="scroll">
+                @foreach (var m in Model.Members)
+                {
+                    <div class="member">
+                        <div class="avatar-sm @(m.MemberType == "primary" ? "primary" : "")">@DetailModel.Initials(m.FirstName, m.LastName)</div>
+                        <div class="grow" style="min-width:0">
+                            <div class="mname">@m.FirstName @m.LastName</div>
+                            <div class="mrole">@(m.MemberType == "primary" ? "Account holder" : m.MemberType)</div>
+                        </div>
+                    </div>
+                }
+                </div>
+            }
+        </div>
+    </div>
+    <div class="tile h210">
+        <div style="font-size:12px; font-weight:600; margin-bottom:8px">Features status</div>
+        @if (Model.Extra?.Members is { Ok: false } || Model.ExtraError != null) { <div class="soon">Could not load features.</div> }
+        else
+        {
+            @foreach (var f in Model.Features)
+            {
+                <div class="feat"><span class="dot @(f.On ? "dot-green" : "dot-gray")"></span><span class="grow">@f.Label</span><span class="caps">@(f.On ? "On" : "Off")</span></div>
+            }
+        }
+    </div>
+</div>
+
+<div class="row row-2">
+    <div class="tile">
+        <h2>Notes</h2>
+        <form method="post" asp-page-handler="AddNote" asp-route-id="@c.CustomerId" class="note-form">
+            <select asp-for="NoteTypeId" asp-items="@(new SelectList(Model.NoteTypes, "Id", "Name"))">
+                <option value="0">Note type…</option>
+            </select>
+            <textarea asp-for="NoteText" rows="2" maxlength="4000" placeholder="Write a note"></textarea>
+            <button type="submit" class="btn btn-a">Add note</button>
+        </form>
+        @if (Model.Notes.Count == 0)
+        {
+            <div class="soon">No notes yet.</div>
+        }
+        else
+        {
+            <table class="grid">
+                <thead><tr><th>Date</th><th>Type</th><th>By</th><th>Note</th></tr></thead>
+                <tbody>
+                @foreach (var n in Model.Notes)
+                {
+                    <tr><td>@n.Date</td><td>@n.Type</td><td>@n.SubmittedBy</td><td class="wrap">@n.Note</td></tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+    <div class="tile">
+        <h2>@("Devices" + (Model.Devices.Count > 0 ? " " + Model.Devices.Count : ""))</h2>
+        @if (Model.Extra?.Devices is { Ok: false } || Model.ExtraError != null) { <div class="soon">Could not load devices.</div> }
+        else if (Model.Devices.Count == 0) { <div class="soon">No devices.</div> }
+        else
+        {
+            <div class="scroll">
+            @foreach (var dv in Model.Devices)
+            {
+                <div class="device">
+                    <span class="grow dname">@dv.Name</span>
+                    <span class="pill pill-gray">@DetailModel.CategoryLabel(dv.Category)</span>
+                </div>
+            }
+            </div>
+        }
+        <div class="soon" style="margin-top:10px">Key codes and support tickets come next.</div>
+    </div>
+</div>
+
+<div class="tile">
+    <h2>Transactions</h2>
+    <div class="tabs">
+        @foreach (var t in Model.TabNames)
+        {
+            <a asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-tab="@t" class="@(t == Model.Tab ? "on" : "")">@t</a>
+        }
+    </div>
+    @if (Model.TransactionsError != null)
+    {
+        <div class="callout callout-red">@Model.TransactionsError</div>
+    }
+    else if (Model.Transactions is { } txs)
+    {
+        <partial name="_JsonTable" model="txs" />
+    }
+    else
+    {
+        <div class="soon">Nothing to show.</div>
+    }
+</div>
+
+<dialog id="edit-info" class="modal" data-open-on-load="@(Model.OpenEdit ? "true" : "false")" data-country="@Model.Edit.Country" data-state="@Model.Edit.State">
+    <form method="post" asp-page-handler="UpdateInfo" asp-route-id="@c.CustomerId">
+        <div class="modal-head">
+            <strong>Update account information</strong>
+            <span class="muted small">@topline</span>
+            <button type="button" class="x" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            @if (Model.EditError != null)
+            {
+                <div class="callout callout-red">@Model.EditError</div>
+            }
+            <div class="form-grid">
+                <label>First name <input asp-for="Edit.FirstName" maxlength="50" /></label>
+                <label>Last name <input asp-for="Edit.LastName" maxlength="50" /></label>
+                <label>Email <input asp-for="Edit.Email" type="email" maxlength="100" /></label>
+                <label>Phone <input asp-for="Edit.Phone" maxlength="20" /></label>
+                <label class="full">Street address <input asp-for="Edit.Address1" maxlength="100" /></label>
+                <label class="full">Apartment, suite <span class="muted">optional</span> <input asp-for="Edit.Address2" maxlength="100" /></label>
+                <label>City <input asp-for="Edit.City" maxlength="60" /></label>
+                <label>State or province
+                    <select asp-for="Edit.State"><option value="@Model.Edit.State" selected>@Model.Edit.State</option></select>
+                </label>
+                <label>Postal code <input asp-for="Edit.Zip" maxlength="20" /></label>
+                <label>Country
+                    <select asp-for="Edit.Country"><option value="@Model.Edit.Country" selected>@Model.Edit.Country</option></select>
+                </label>
+                <label class="full">Company <span class="muted">optional</span> <input asp-for="Edit.Company" maxlength="100" /></label>
+            </div>
+            <p class="small muted">Changes only touch the account record on file. Card, plan, and members each have their own edit flows.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn" data-close>Cancel</button>
+            <button type="submit" class="btn btn-a">Save changes</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="sub-details" class="modal modal-wide">
+    <div class="modal-head">
+        <strong>Subscription details</strong>
+        <span class="muted small">@c.Plan?.Name</span>
+        <button type="button" class="x" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+        @if (Model.Sub?.Promo is { } promo)
+        {
+            <div class="readbox" style="margin-bottom:12px">
+                <strong>Promo offer active</strong>
+                <div class="small">Ends @DetailModel.DateText(promo.EndDate)</div>
+                <div class="small">Promo price: @DetailModel.Money(promo.PromoPrice) @promo.Term</div>
+                <div class="small">New adjusted price: @DetailModel.Money(promo.AdjustedPrice) @promo.Term</div>
+            </div>
+        }
+        @if (Model.Sub?.Subscriptions is { Count: > 0 } lines)
+        {
+            <table class="grid">
+                <thead><tr><th>Service</th><th>Key code</th><th>Started</th><th>Next billing</th><th>Active</th><th>Cancelled</th></tr></thead>
+                <tbody>
+                @foreach (var l in lines)
+                {
+                    <tr>
+                        <td>@l.Product<div class="small muted">@l.Description</div></td>
+                        <td>@l.KeyCode</td>
+                        <td>@DetailModel.DateText(l.StartDate)</td>
+                        <td>@DetailModel.DateText(l.BillingDate)</td>
+                        <td><span class="pill pill-@(l.Active ? "green" : "red")">@(l.Active ? "Active" : "Inactive")</span></td>
+                        <td>@DetailModel.DateText(l.CancelledOn)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="soon">No subscription lines found.</div>
+        }
+    </div>
+    <div class="modal-foot"><button type="button" class="btn" data-close>Close</button></div>
+</dialog>
+
+<dialog id="update-payment" class="modal modal-sm">
+    <form method="post" asp-page-handler="UpdatePayment" asp-route-id="@c.CustomerId" autocomplete="off">
+        <div class="modal-head">
+            <strong>Update payment information</strong>
+            <button type="button" class="x" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="readbox" style="margin-bottom:12px">
+                <div class="small muted">Current card</div>
+                <div><strong>@Model.CardLine</strong> <span class="muted small">exp @(string.IsNullOrWhiteSpace(Model.BillingInfo?.Expires) ? "—" : Model.BillingInfo!.Expires)</span></div>
+            </div>
+            <div class="form-grid one">
+                <label>Card number <input name="cardNumber" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="Card number" required /></label>
+                <label>Expiration <input name="cardExpires" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="MM / YY" required /></label>
+                <label>CVC <input name="cardCvv" type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="CVC" required /></label>
+                <label>Billing ZIP <span class="muted">optional, defaults to the account ZIP</span> <input name="cardZip" autocomplete="off" maxlength="12" /></label>
+            </div>
+            <p class="small muted">Future recurring charges use this card. The card is saved to the payment vault and is not charged now. The full number is never stored here or shown again.</p>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn" data-close>Cancel</button>
+            <button type="submit" class="btn btn-a">Save changes</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog id="cancel-account" class="modal">
+    <form method="post" asp-page-handler="Cancel" asp-route-id="@c.CustomerId">
+        <div class="modal-head">
+            <strong class="danger-text">Cancel account</strong>
+            <button type="button" class="x" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p class="small muted">@topline</p>
+            <div class="form-grid">
+                <label class="full">Reason
+                    <select name="cancelReasonId" required><option value="">Select Reason</option></select>
+                </label>
+                <label class="full">Notes <span class="muted">optional</span>
+                    <textarea name="cancelNotes" rows="4" maxlength="1000" placeholder="Anything to add for the file"></textarea>
+                </label>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn" data-close>Keep account</button>
+            <button type="submit" class="btn btn-danger">Cancel account</button>
+        </div>
+    </form>
+</dialog>
+

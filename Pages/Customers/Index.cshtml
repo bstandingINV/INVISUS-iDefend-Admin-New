@@ -1,0 +1,61 @@
+@page
+@model Invisus.Admin.Web.Pages.Customers.IndexModel
+@{
+    ViewData["Title"] = "Customers";
+}
+
+@if (Model.Terms.Count > 0)
+{
+    <div class="chips">
+        <span class="muted">Searching for</span>
+        @foreach (var t in Model.Terms)
+        {
+            <span class="chip" title="@t.Label">@t.Label: @t.Value</span>
+        }
+        @if (Model.Results != null)
+        {
+            <span class="small muted">@(Model.Results.Count + (Model.Results.Count == 1 ? " result" : " results") + (Model.Results.Count >= 100 ? " (first 100)" : ""))</span>
+        }
+    </div>
+}
+
+@if (Model.Error != null)
+{
+    <div class="callout callout-red">@Model.Error</div>
+}
+
+@if (Model.Results is { Count: > 0 })
+{
+    @foreach (var c in Model.Results)
+    {
+        <a class="tile result" asp-page="Detail" asp-route-id="@c.CustomerId">
+            <div class="line1">
+                <div class="initials">@IndexModel.Initials(c)</div>
+                <div class="name">@c.FirstName @c.LastName</div>
+                <span class="pill pill-@IndexModel.StatusTone(c.Active)">@IndexModel.StatusLabel(c.Active)</span>
+                @if (!string.IsNullOrWhiteSpace(c.Plan)) { <span class="pill pill-blue">@c.Plan</span> }
+            </div>
+            <div class="line2">
+                @if (!string.IsNullOrWhiteSpace(c.Email)) { <span>@c.Email</span> }
+                @if (!string.IsNullOrWhiteSpace(c.CompanyName)) { <span>@c.CompanyName</span> }
+                <span>Customer @c.CustomerId</span>
+                @if (!string.IsNullOrWhiteSpace(c.Created)) { <span>Started @c.Created</span> }
+                @if (!string.IsNullOrWhiteSpace(c.SalesRepCode)) { <span>Rep @c.SalesRepCode</span> }
+            </div>
+        </a>
+    }
+}
+else if (Model.Results != null)
+{
+    <div class="tile empty">
+        <div style="font-weight:600; margin-bottom:6px">No accounts matched</div>
+        <div class="small muted" style="max-width:360px">Check spelling or use fewer words. Advanced search (top bar) lets you search one exact field.</div>
+    </div>
+}
+else if (Model.Terms.Count == 0)
+{
+    <div class="tile empty">
+        <div style="font-weight:600; margin-bottom:6px">Find a customer</div>
+        <div class="small muted" style="max-width:420px">Type a name, phone number, email, key code or account number in the search bar above.</div>
+    </div>
+}

@@ -1,0 +1,94 @@
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var q = Context.Request.Query["q"].ToString();
+    var who = User.Identity?.Name ?? "";
+    var initials = string.Concat(who.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
+    if (initials.Length == 0) { initials = "??"; }
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - Invisus Console</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+@if (signedIn)
+{
+    <div class="page">
+        <div class="tile topbar">
+            <a class="brand" asp-page="/Customers/Index">Invisus</a>
+            <form method="get" asp-page="/Customers/Index" class="topsearch">
+                <input name="q" value="@q" placeholder="Search name, phone, email, key code, account number…" aria-label="Search" />
+            </form>
+            <button type="button" class="btn btn-sm" data-open="adv-search">Advanced search</button>
+            <details class="menu">
+                <summary>
+                    <span class="avatar">@initials</span>
+                    <span>@(who + (User.HasClaim("super_admin", "true") ? " · super admin" : ""))</span>
+                </summary>
+                <div class="menu-pop">
+                    <form method="post" asp-page="/Logout"><button type="submit" class="menu-item danger">Log out</button></form>
+                </div>
+            </details>
+        </div>
+        @RenderBody()
+    </div>
+    <dialog id="adv-search" class="modal modal-wide">
+        <form method="get" asp-page="/Customers/Index">
+            <div class="modal-head">
+                <strong>Advanced search</strong>
+                <button type="button" class="x" data-close aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <label>First name <input name="FirstName" value="@Context.Request.Query["FirstName"]" /></label>
+                    <label>Company name <input name="Company" value="@Context.Request.Query["Company"]" /></label>
+                    <label>Last name <input name="LastName" value="@Context.Request.Query["LastName"]" /></label>
+                    <label>Affiliate code <input name="SalesRep" value="@Context.Request.Query["SalesRep"]" /></label>
+                    <label>Account number <input name="AccountNumber" value="@Context.Request.Query["AccountNumber"]" /></label>
+                    <label>ProPay TXN <input name="PpTxn" value="@Context.Request.Query["PpTxn"]" /></label>
+                    <label>Email address <input name="Email" value="@Context.Request.Query["Email"]" /></label>
+                    <label>Order ID <input name="OrderId" inputmode="numeric" value="@Context.Request.Query["OrderId"]" /></label>
+                    <label>Phone number <input name="Phone" value="@Context.Request.Query["Phone"]" /></label>
+                    <label>Key code <input name="KeyCode" value="@Context.Request.Query["KeyCode"]" /></label>
+                </div>
+                <div class="form-grid three narrow-top">
+                    <label>Account status
+                        <select name="Status">
+                            <option value="">Any</option>
+                            <option value="active" selected="@(Context.Request.Query["Status"] == "active")">Active</option>
+                            <option value="cancelled" selected="@(Context.Request.Query["Status"] == "cancelled")">Cancelled</option>
+                        </select>
+                    </label>
+                    <label>Plan <input name="Plan" placeholder="Any plan (part of the name)" value="@Context.Request.Query["Plan"]" /></label>
+                    <label>Start date range
+                        <select name="StartedWithin">
+                            <option value="">Any time</option>
+                            <option value="7" selected="@(Context.Request.Query["StartedWithin"] == "7")">Last 7 days</option>
+                            <option value="30" selected="@(Context.Request.Query["StartedWithin"] == "30")">Last 30 days</option>
+                            <option value="90" selected="@(Context.Request.Query["StartedWithin"] == "90")">Last 90 days</option>
+                            <option value="365" selected="@(Context.Request.Query["StartedWithin"] == "365")">Last 12 months</option>
+                        </select>
+                    </label>
+                </div>
+                <p class="small muted">Status, plan and start date narrow the results, so fill in at least one other field.</p>
+            </div>
+            <div class="modal-foot split">
+                <button type="button" class="linkbtn" data-clear>Clear all</button>
+                <span class="grow"></span>
+                <button type="button" class="btn" data-close>Cancel</button>
+                <button type="submit" class="btn btn-a">Search</button>
+            </div>
+        </form>
+    </dialog>
+}
+else
+{
+    @RenderBody()
+}
+@if (signedIn) { <script src="~/js/site.js" asp-append-version="true"></script> }
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

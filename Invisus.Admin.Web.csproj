@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Invisus.Admin.Web</RootNamespace>
+    <AssemblyName>Invisus.Admin.Web</AssemblyName>
+  </PropertyGroup>
+
+</Project>

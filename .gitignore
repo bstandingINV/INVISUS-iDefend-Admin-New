@@ -1,0 +1,11 @@
+bin/
+obj/
+.vs/
+*.user
+appsettings.*.local.json
+*.secrets.config
+*.pfx
+*.key
+.env
+.env.*
+publish/
