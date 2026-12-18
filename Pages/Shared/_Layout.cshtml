@@ -36,42 +36,42 @@
         @RenderBody()
     </div>
     <dialog id="adv-search" class="modal modal-wide">
-        <form method="get" asp-page="/Customers/Index">
+        <form method="get" asp-page="/Customers/Index" autocomplete="off">
             <div class="modal-head">
                 <strong>Advanced search</strong>
                 <button type="button" class="x" data-close aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="form-grid">
-                    <label>First name <input name="FirstName" value="@Context.Request.Query["FirstName"]" /></label>
-                    <label>Company name <input name="Company" value="@Context.Request.Query["Company"]" /></label>
-                    <label>Last name <input name="LastName" value="@Context.Request.Query["LastName"]" /></label>
-                    <label>Affiliate code <input name="SalesRep" value="@Context.Request.Query["SalesRep"]" /></label>
-                    <label>Account number <input name="AccountNumber" value="@Context.Request.Query["AccountNumber"]" /></label>
-                    <label>ProPay TXN <input name="PpTxn" value="@Context.Request.Query["PpTxn"]" /></label>
-                    <label>Email address <input name="Email" value="@Context.Request.Query["Email"]" /></label>
-                    <label>Order ID <input name="OrderId" inputmode="numeric" value="@Context.Request.Query["OrderId"]" /></label>
-                    <label>Phone number <input name="Phone" value="@Context.Request.Query["Phone"]" /></label>
-                    <label>Key code <input name="KeyCode" value="@Context.Request.Query["KeyCode"]" /></label>
-                    <label>Card last 4 <input name="CardLast4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" value="@Context.Request.Query["CardLast4"]" /></label>
-                    <label>Card expires (optional) <input name="CardExpires" maxlength="7" autocomplete="off" placeholder="MM/YY" value="@Context.Request.Query["CardExpires"]" /></label>
+                    <label>First name <input name="FirstName" /></label>
+                    <label>Company name <input name="Company" /></label>
+                    <label>Last name <input name="LastName" /></label>
+                    <label>Affiliate code <input name="SalesRep" /></label>
+                    <label>Account number <input name="AccountNumber" /></label>
+                    <label>ProPay TXN <input name="PpTxn" /></label>
+                    <label>Email address <input name="Email" /></label>
+                    <label>Order ID <input name="OrderId" inputmode="numeric" /></label>
+                    <label>Phone number <input name="Phone" /></label>
+                    <label>Key code <input name="KeyCode" /></label>
+                    <label>Card last 4 <input name="CardLast4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" /></label>
+                    <label>Card expires (optional) <input name="CardExpires" maxlength="7" autocomplete="off" placeholder="MM/YY" /></label>
                 </div>
                 <div class="form-grid three narrow-top">
                     <label>Account status
                         <select name="Status">
                             <option value="">Any</option>
-                            <option value="active" selected="@(Context.Request.Query["Status"] == "active")">Active</option>
-                            <option value="cancelled" selected="@(Context.Request.Query["Status"] == "cancelled")">Cancelled</option>
+                            <option value="active">Active</option>
+                            <option value="cancelled">Cancelled</option>
                         </select>
                     </label>
-                    <label>Plan <input name="Plan" placeholder="Any plan (part of the name)" value="@Context.Request.Query["Plan"]" /></label>
+                    <label>Plan <input name="Plan" placeholder="Any plan (part of the name)" /></label>
                     <label>Start date range
                         <select name="StartedWithin">
                             <option value="">Any time</option>
-                            <option value="7" selected="@(Context.Request.Query["StartedWithin"] == "7")">Last 7 days</option>
-                            <option value="30" selected="@(Context.Request.Query["StartedWithin"] == "30")">Last 30 days</option>
-                            <option value="90" selected="@(Context.Request.Query["StartedWithin"] == "90")">Last 90 days</option>
-                            <option value="365" selected="@(Context.Request.Query["StartedWithin"] == "365")">Last 12 months</option>
+                            <option value="7">Last 7 days</option>
+                            <option value="30">Last 30 days</option>
+                            <option value="90">Last 90 days</option>
+                            <option value="365">Last 12 months</option>
                         </select>
                     </label>
                 </div>

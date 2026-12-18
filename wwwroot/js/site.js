@@ -87,7 +87,12 @@
   var dlg = document.getElementById('adv-search');
   if (!dlg) return;
   Array.prototype.forEach.call(document.querySelectorAll('[data-open="adv-search"]'), function (b) {
-    b.addEventListener('click', function () { if (!dlg.open) dlg.showModal(); });
+    b.addEventListener('click', function () {
+      if (dlg.open) return;
+      var f = dlg.querySelector('form');
+      if (f) f.reset();               // always open blank: no values left over from an earlier search
+      dlg.showModal();
+    });
   });
   Array.prototype.forEach.call(dlg.querySelectorAll('[data-close]'), function (b) {
     b.addEventListener('click', function () { dlg.close(); });
