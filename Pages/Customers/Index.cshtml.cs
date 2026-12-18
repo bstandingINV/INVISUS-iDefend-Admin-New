@@ -24,6 +24,8 @@ public class IndexModel(ApiClient api) : PageModel
     [BindProperty(SupportsGet = true)] public string? Status { get; set; }
     [BindProperty(SupportsGet = true)] public string? Plan { get; set; }
     [BindProperty(SupportsGet = true)] public string? StartedWithin { get; set; }
+    [BindProperty(SupportsGet = true)] public string? CardLast4 { get; set; }
+    [BindProperty(SupportsGet = true)] public string? CardExpires { get; set; }
 
     public List<SearchTerm> Terms { get; private set; } = [];
     public List<CustomerHit>? Results { get; private set; }
@@ -54,6 +56,8 @@ public class IndexModel(ApiClient api) : PageModel
             Add("status", "Status", Status);
             Add("plan", "Plan", Plan);
             Add("startedWithinDays", "Started in last (days)", StartedWithin);
+            Add("cardLast4", "Card last 4", CardLast4);
+            Add("cardExpires", "Card expires", CardExpires);
         }
 
         if (Terms.Count == 0) return;

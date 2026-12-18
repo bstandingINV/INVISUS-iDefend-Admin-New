@@ -306,7 +306,7 @@
         <div class="modal-body">
             <div class="readbox" style="margin-bottom:12px">
                 <div class="small muted">Current card</div>
-                <div><strong>@Model.CardLine</strong> <span class="muted small">exp @(string.IsNullOrWhiteSpace(Model.BillingInfo?.Expires) ? "—" : Model.BillingInfo!.Expires)</span></div>
+                <div><strong>@Model.CardLine</strong>@if (Model.BillingInfo?.Method == "card") { <span class="muted small">exp @(string.IsNullOrWhiteSpace(Model.BillingInfo?.Expires) ? "—" : Model.BillingInfo!.Expires)</span> }</div>
             </div>
             <div class="form-grid one">
                 <label>Card number <input name="cardNumber" inputmode="numeric" autocomplete="off" maxlength="23" placeholder="Card number" required /></label>

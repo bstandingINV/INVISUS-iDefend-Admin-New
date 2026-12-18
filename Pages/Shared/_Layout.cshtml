@@ -53,6 +53,8 @@
                     <label>Order ID <input name="OrderId" inputmode="numeric" value="@Context.Request.Query["OrderId"]" /></label>
                     <label>Phone number <input name="Phone" value="@Context.Request.Query["Phone"]" /></label>
                     <label>Key code <input name="KeyCode" value="@Context.Request.Query["KeyCode"]" /></label>
+                    <label>Card last 4 <input name="CardLast4" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" value="@Context.Request.Query["CardLast4"]" /></label>
+                    <label>Card expires (optional) <input name="CardExpires" maxlength="7" autocomplete="off" placeholder="MM/YY" value="@Context.Request.Query["CardExpires"]" /></label>
                 </div>
                 <div class="form-grid three narrow-top">
                     <label>Account status
@@ -73,7 +75,7 @@
                         </select>
                     </label>
                 </div>
-                <p class="small muted">Status, plan and start date narrow the results, so fill in at least one other field.</p>
+                <p class="small muted">Status, plan and start date narrow the results, so fill in at least one other field. Card last 4 can be used on its own; expiry needs it.</p>
             </div>
             <div class="modal-foot split">
                 <button type="button" class="linkbtn" data-clear>Clear all</button>
