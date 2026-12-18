@@ -15,6 +15,7 @@ public class IndexModel(ApiClient api) : PageModel
     [BindProperty(SupportsGet = true)] public string? LastName { get; set; }
     [BindProperty(SupportsGet = true)] public string? Company { get; set; }
     [BindProperty(SupportsGet = true)] public string? Email { get; set; }
+    [BindProperty(SupportsGet = true)] public string? CustomerNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? AccountNumber { get; set; }
     [BindProperty(SupportsGet = true)] public string? KeyCode { get; set; }
     [BindProperty(SupportsGet = true)] public string? Phone { get; set; }
@@ -47,6 +48,7 @@ public class IndexModel(ApiClient api) : PageModel
             Add("lastName", "Last name", LastName);
             Add("company", "Company", Company);
             Add("email", "Email", Email);
+            Add("customerNumber", "Customer number", CustomerNumber);
             Add("accountNumber", "Account number", AccountNumber);
             Add("keyCode", "Key code", KeyCode);
             Add("phone", "Phone", Phone);
