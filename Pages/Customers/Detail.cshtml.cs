@@ -11,6 +11,8 @@ public class DetailModel(ApiClient api) : PageModel
 
     [BindProperty(SupportsGet = true)] public int Id { get; set; }
     [BindProperty(SupportsGet = true)] public string Tab { get; set; } = "monthly";
+    [BindProperty(SupportsGet = true)] public string? Filter { get; set; }
+    [BindProperty(SupportsGet = true)] public int ShowAlerts { get; set; }
     [BindProperty] public int NoteTypeId { get; set; }
     [BindProperty] public string? NoteText { get; set; }
     [TempData] public string? Message { get; set; }
@@ -18,6 +20,15 @@ public class DetailModel(ApiClient api) : PageModel
     public CustomerSummary? Customer { get; set; }
     public List<AdminNoteDto> Notes { get; set; } = [];
     public List<NoteTypeDto> NoteTypes { get; set; } = [];
+    public AlertListDto? AlertData { get; set; }
+    public string? AlertError { get; set; }
+    public List<AccountUserDto> Users { get; set; } = [];
+    public string? UsersError { get; set; }
+    public List<AlertDto> AllAlerts => AlertData?.Items ?? [];
+    public List<AlertDto> ActiveAlerts => AllAlerts.Where(a => a.Status == "active").ToList();
+    public List<ActivityDto> Activity { get; set; } = [];
+    public string? ActivityError { get; set; }
+    public static readonly string[] ActivityFilters = ["", "support", "billing", "devices"];
     public JsonElement? Transactions { get; set; }
     public string? TransactionsError { get; set; }
     public string? Error { get; set; }
@@ -210,13 +221,123 @@ public class DetailModel(ApiClient api) : PageModel
         }
     }
 
+    async Task<(AlertListDto?, string?)> LoadAlertsAsync()
+    {
+        try { return (await api.GetAsync<AlertListDto>($"v1/admin/customers/{Id}/alerts?max=100"), null); }
+        catch (ApiException ex) { return (null, ex.Message); }
+    }
+
+    async Task<(List<AccountUserDto>, string?)> LoadUsersAsync()
+    {
+        try { return (await api.GetAsync<List<AccountUserDto>>($"v1/admin/customers/{Id}/users") ?? [], null); }
+        catch (ApiException ex) { return ([], ex.Message); }
+    }
+
+    public static string SevDot(string? sev) => sev switch { "red" => "red", "amber" => "amber", "ok" => "green", _ => "gray" };
+
+    /// <summary>"Aug 14" this year, "Aug 14, 2025" before that.</summary>
+    public static string ShortDate(string? when)
+    {
+        if (!DateTime.TryParse(when, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)) return "";
+        return d.Year == DateTime.Now.Year ? d.ToString("MMM d") : d.ToString("MMM d, yyyy");
+    }
+
+    /// <summary>One person on the account: a login, a covered member, or both (linked by Account_User.IDM_ID).</summary>
+    public sealed record Person(AccountUserDto? User, MemberDto? Member)
+    {
+        public string First => User?.FirstName ?? Member?.FirstName ?? "";
+        public string Last => User?.LastName ?? Member?.LastName ?? "";
+    }
+
+    public List<Person> People
+    {
+        get
+        {
+            var list = new List<Person>();
+            var used = new HashSet<int>();
+            foreach (var u in Users)
+            {
+                var m = u.MemberId is { } id ? Members.FirstOrDefault(x => x.MemberId == id) : null;
+                if (m != null) used.Add(m.MemberId);
+                list.Add(new Person(u, m));
+            }
+            list.AddRange(Members.Where(m => !used.Contains(m.MemberId)).Select(m => new Person(null, m)));
+            return list;
+        }
+    }
+
+    public static string MonitoringText(MemberDto m)
+    {
+        var parts = new List<string>();
+        if (m.CreditMonitoring) parts.Add("Credit");
+        if (m.IdentityMonitoring) parts.Add("Identity");
+        if (m.SocialMedia) parts.Add("Social");
+        if (m.Financial) parts.Add("Financial");
+        if (m.DataRemoval) parts.Add("Data removal");
+        return parts.Count == 0 ? "No monitoring set up" : string.Join(" · ", parts);
+    }
+
+    /// <summary>Tile line: the title, plus the first name of the person it is about.</summary>
+    public static string AlertLine(AlertDto a)
+    {
+        var who = (a.UserName ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return string.IsNullOrEmpty(who) ? (a.Title ?? "Alert") : $"{a.Title} · {who}";
+    }
+
+    public async Task<IActionResult> OnPostAlertAsync(int id, long alertId, string? status, string? reason)
+    {
+        try
+        {
+            await api.PostAsync($"v1/admin/customers/{id}/alerts/{alertId}/status", new { status, reason });
+            Message = status == "active" ? "Alert reopened." : status == "resolved" ? "Alert resolved." : "Alert dismissed.";
+        }
+        catch (ApiException ex)
+        {
+            Message = ex.Message;
+        }
+        return RedirectToPage(new { id, showAlerts = 1 });
+    }
+
+    async Task<(List<ActivityDto>, string?)> LoadActivityAsync()
+    {
+        try
+        {
+            var items = await api.GetAsync<List<ActivityDto>>($"v1/admin/customers/{Id}/activity?filter={Filter}&max=100");
+            return (items ?? [], null);
+        }
+        catch (ApiException ex)
+        {
+            return ([], ex.Message);
+        }
+    }
+
+    /// <summary>"2h ago" for today, "Jul 28" for this year, "Jul 28, 2025" before that.</summary>
+    public static string ActivityWhen(string? when)
+    {
+        if (!DateTime.TryParse(when, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)) return "";
+        var age = DateTime.Now - d;
+        if (age < TimeSpan.Zero) age = TimeSpan.Zero;
+        if (age.TotalMinutes < 1) return "just now";
+        if (age.TotalHours < 1) return $"{(int)age.TotalMinutes}m ago";
+        if (age.TotalHours < 24) return $"{(int)age.TotalHours}h ago";
+        return d.Year == DateTime.Now.Year ? d.ToString("MMM d") : d.ToString("MMM d, yyyy");
+    }
+
+    public static string FilterLabel(string f) => f == "" ? "All" : char.ToUpperInvariant(f[0]) + f[1..];
+
     async Task<IActionResult> LoadAsync()
     {
         if (Id <= 0) return NotFound();
         if (!Tabs.Contains(Tab)) Tab = "monthly";
 
+        Filter = (Filter ?? "").ToLowerInvariant();
+        if (!ActivityFilters.Contains(Filter)) Filter = "";
+
         var tx = LoadTransactionsAsync();
         var extra = LoadOverviewAsync();
+        var activity = LoadActivityAsync();
+        var alerts = LoadAlertsAsync();
+        var users = LoadUsersAsync();
         try
         {
             var summary = api.GetAsync<CustomerSummary>($"v1/admin/customers/{Id}");
@@ -233,9 +354,23 @@ public class DetailModel(ApiClient api) : PageModel
             Error = ex.Message;
         }
 
-        if (Customer == null && Error == null) return NotFound();
+        if (Customer == null && Error == null)
+        {
+            // The account loader cannot open a record that lacks a row it needs (sales rep, card, bank, address, plan).
+            // If the search can still see this customer, show a read-only page that says why instead of a 404.
+            try
+            {
+                var hits = await api.GetAsync<List<CustomerHit>>($"v1/admin/customers?customerNumber={Id}");
+                if (hits is { Count: > 0 }) return RedirectToPage("Incomplete", new { id = Id });
+            }
+            catch (ApiException) { }
+            return NotFound();
+        }
         Customer ??= new CustomerSummary(Id, null, null, null, null, null, null, null, null, null, null, null);
 
+        (Activity, ActivityError) = await activity;
+        (AlertData, AlertError) = await alerts;
+        (Users, UsersError) = await users;
         (Transactions, TransactionsError) = await tx;
         (Extra, ExtraError) = await extra;
         return Page();

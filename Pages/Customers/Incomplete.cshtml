@@ -1,0 +1,32 @@
+@page
+@model Invisus.Admin.Web.Pages.Customers.IncompleteModel
+@{
+    ViewData["Title"] = "Incomplete record";
+    var h = Model.Hit;
+}
+
+@if (Model.Error != null)
+{
+    <div class="callout callout-red">@Model.Error</div>
+}
+
+@if (h != null)
+{
+    <div class="tile">
+        <div class="ch-top">CUSTID @h.CustomerId</div>
+        <div class="ch-name">
+            <h1>@h.FirstName @h.LastName</h1>
+            <span class="pill pill-@IndexModel.StatusTone(h.Active)">@IndexModel.StatusLabel(h.Active)</span>
+        </div>
+        <div style="height:12px"></div>
+        <div class="kv"><span>Name</span><span>@h.FirstName @h.LastName</span></div>
+        @if (!string.IsNullOrWhiteSpace(h.CompanyName)) { <div class="kv"><span>Company</span><span>@h.CompanyName</span></div> }
+        @if (!string.IsNullOrWhiteSpace(h.Email)) { <div class="kv"><span>Email</span><span>@h.Email</span></div> }
+        <div class="kv"><span>Plan</span><span>@(string.IsNullOrWhiteSpace(h.Plan) ? "—" : h.Plan)</span></div>
+        <div class="kv"><span>Started</span><span>@(string.IsNullOrWhiteSpace(h.Created) ? "—" : h.Created)</span></div>
+        <div class="kv"><span>Sponsor</span><span>@(string.IsNullOrWhiteSpace(h.Sponsor) ? "—" : h.Sponsor)</span></div>
+        <div style="margin-top:16px">
+            <a class="btn btn-sm" asp-page="Index">Back to search</a>
+        </div>
+    </div>
+}

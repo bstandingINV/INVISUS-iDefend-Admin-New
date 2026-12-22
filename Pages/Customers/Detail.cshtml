@@ -51,11 +51,22 @@
     </div>
     <div class="tile tight h110">
         <div class="tile-head"><span style="font-size:12px; font-weight:600">Alerts</span>
-            @if (Model.NewAlertTotal > 0) { <span class="pill pill-red">@Model.NewAlertTotal</span> }
+            @{ var alertTotal = (Model.AlertData?.ActiveCount ?? 0) + Model.NewAlertTotal; }
+            @if (alertTotal > 0) { <span class="pill pill-red">@alertTotal</span> }
         </div>
-        @if (Model.ExtraError != null) { <div class="soon">@Model.ExtraError</div> }
+        @if (Model.AlertError != null) { <div class="soon">Could not load alerts.</div> }
+        else if (Model.ActiveAlerts.Count > 0)
+        {
+            <div class="alert-list">
+            @foreach (var a in Model.ActiveAlerts.Take(2))
+            {
+                <div class="alert-row"><span class="dot dot-@(DetailModel.SevDot(a.Severity))"></span><span class="grow">@DetailModel.AlertLine(a)</span><span class="muted">@DetailModel.ShortDate(a.Raised)</span></div>
+            }
+            </div>
+        }
+        else if (Model.ExtraError != null) { <div class="soon">@Model.ExtraError</div> }
         else if (Model.Extra?.MonitoringAlerts is { Ok: false }) { <div class="soon">Could not load alerts.</div> }
-        else if (Model.MonitoringAlerts.Count == 0) { <div class="soon">No new monitoring alerts.</div> }
+        else if (Model.MonitoringAlerts.Count == 0) { <div class="soon">No active alerts.</div> }
         else
         {
             <div class="alert-list">
@@ -65,6 +76,7 @@
             }
             </div>
         }
+        @if (Model.AllAlerts.Count > 0) { <button type="button" class="btn btn-sm btn-block" data-open="alerts-all" style="margin-top:auto">View all</button> }
     </div>
 </div>
 
@@ -195,6 +207,80 @@
 </div>
 
 <div class="tile">
+    <h2>@("People" + (Model.People.Count > 0 ? " " + Model.People.Count : ""))</h2>
+    @if (Model.UsersError != null && Model.People.Count == 0) { <div class="soon">Could not load people.</div> }
+    else if (Model.People.Count == 0) { <div class="soon">No people yet.</div> }
+    else
+    {
+        @foreach (var p in Model.People)
+        {
+            <div class="member">
+                <div class="avatar-sm @(p.User?.Role == "owner" || p.Member?.MemberType == "primary" ? "primary" : "")">@DetailModel.Initials(p.First, p.Last)</div>
+                <div class="grow" style="min-width:0">
+                    <div class="mname">
+                        @if (p.User != null) { <a asp-page="User" asp-route-id="@c.CustomerId" asp-route-userId="@p.User.UserId">@p.First @p.Last</a> }
+                        else { <span>@p.First @p.Last</span> }
+                        @if (p.User?.Role == "owner") { <span class="pill pill-blue">Owner</span> }
+                        @if (p.User != null) { <span class="pill pill-gray">@(p.User.Role == "child" ? "No login" : p.User.Status == "active" ? "Has login" : p.User.Status)</span> }
+                        @if (p.Member != null) { <span class="pill pill-green">Covered</span> }
+                    </div>
+                    <div class="mrole">
+                        @if (!string.IsNullOrWhiteSpace(p.User?.Email)) { <span>@p.User!.Email</span> }
+                        @if (!string.IsNullOrWhiteSpace(p.User?.Email) && p.Member != null) { <span> · </span> }
+                        @if (p.Member != null) { <span>@(p.Member.MemberType == "primary" ? "Account holder" : p.Member.MemberType) · @DetailModel.MonitoringText(p.Member)</span> }
+                    </div>
+                </div>
+                @if (p.User != null)
+                {
+                    <div class="small muted">@(p.User.Devices == 1 ? "1 device" : p.User.Devices + " devices")@if (p.User.ActiveAlerts > 0) { <span> · </span><span class="danger-text">@(p.User.ActiveAlerts == 1 ? "1 alert" : p.User.ActiveAlerts + " alerts")</span> }</div>
+                }
+            </div>
+        }
+    }
+</div>
+
+<div class="tile">
+    <h2>Activity</h2>
+    <div class="chips">
+        @foreach (var f in DetailModel.ActivityFilters)
+        {
+            <a class="chip @(f == Model.Filter ? "chip-on" : "")" asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-filter="@f" asp-route-tab="@Model.Tab">@DetailModel.FilterLabel(f)</a>
+        }
+    </div>
+    @if (Model.ActivityError != null)
+    {
+        <div class="soon">Could not load activity.</div>
+    }
+    else if (Model.Activity.Count == 0)
+    {
+        <div class="soon">No activity yet.</div>
+    }
+    else
+    {
+        <div class="scroll activity">
+        @foreach (var a in Model.Activity)
+        {
+            <div class="act">
+                <span class="dot dot-@(a.Tone)"></span>
+                <div class="grow">
+                    <div class="act-title">
+                        @if (a.TicketNumber is { } tn) { <strong>#@tn</strong> }
+                        <strong class="tone-@(a.Tone)">@a.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(a.Detail)) { <span class="muted">· @a.Detail</span> }
+                    </div>
+                    <div class="small muted">
+                        @if (!string.IsNullOrWhiteSpace(a.Meta)) { <span>@a.Meta · </span> }
+                        <span>@DetailModel.ActivityWhen(a.When)</span>
+                    </div>
+                </div>
+                <span class="pill pill-gray">@a.Category</span>
+            </div>
+        }
+        </div>
+    }
+</div>
+
+<div class="tile">
     <h2>Transactions</h2>
     <div class="tabs">
         @foreach (var t in Model.TabNames)
@@ -252,6 +338,55 @@
             <button type="submit" class="btn btn-a">Save changes</button>
         </div>
     </form>
+</dialog>
+
+<dialog id="alerts-all" class="modal modal-wide" data-open-on-load="@(Model.ShowAlerts == 1 ? "true" : "false")">
+    <div class="modal-head">
+        <strong>Alerts</strong>
+        <span class="muted small">@c.FirstName @c.LastName</span>
+        <button type="button" class="x" data-close aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body">
+        <div class="chips" id="alert-filters">
+            <button type="button" class="chip chip-on" data-filter="active">Active</button>
+            <button type="button" class="chip" data-filter="resolved">Resolved</button>
+            <button type="button" class="chip" data-filter="dismissed">Dismissed</button>
+            <button type="button" class="chip" data-filter="all">All</button>
+        </div>
+        <div class="scroll" style="max-height:420px">
+        @foreach (var a in Model.AllAlerts)
+        {
+            <div class="act alert-item" data-status="@a.Status">
+                <span class="dot dot-@(DetailModel.SevDot(a.Severity))"></span>
+                <div class="grow">
+                    <div class="act-title"><strong>@a.Title</strong>
+                        @if (!string.IsNullOrWhiteSpace(a.UserName)) { <span class="muted">· @a.UserName</span> }
+                        @if (!string.IsNullOrWhiteSpace(a.DeviceName)) { <span class="muted">· @a.DeviceName</span> }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(a.Body)) { <div class="small">@a.Body</div> }
+                    <div class="small muted">
+                        @a.Category · raised @DetailModel.ShortDate(a.Raised)
+                        @if (a.Status != "active") { <span> · @(a.Status + (string.IsNullOrWhiteSpace(a.ClosedBy) ? "" : " by " + a.ClosedBy) + " " + DetailModel.ShortDate(a.ClosedOn) + (string.IsNullOrWhiteSpace(a.CloseReason) ? "" : " · " + a.CloseReason))</span> }
+                    </div>
+                </div>
+                <form method="post" asp-page-handler="Alert" asp-route-id="@c.CustomerId" class="alert-actions">
+                    <input type="hidden" name="alertId" value="@a.Id" />
+                    @if (a.Status == "active")
+                    {
+                        <input type="text" name="reason" maxlength="200" placeholder="Reason (optional)" autocomplete="off" />
+                        <button type="submit" name="status" value="resolved" class="btn btn-sm">Resolve</button>
+                        <button type="submit" name="status" value="dismissed" class="btn btn-sm">Dismiss</button>
+                    }
+                    else
+                    {
+                        <button type="submit" name="status" value="active" class="btn btn-sm">Reopen</button>
+                    }
+                </form>
+            </div>
+        }
+        <div class="soon" id="alerts-empty" hidden>Nothing here.</div>
+        </div>
+    </div>
 </dialog>
 
 <dialog id="sub-details" class="modal modal-wide">

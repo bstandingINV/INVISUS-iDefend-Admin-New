@@ -6,7 +6,7 @@ namespace Invisus.Admin.Web.Api;
 
 public sealed record CustomerHit(
     int CustomerId, string? FirstName, string? LastName, string? CompanyName, string? Email,
-    string? Plan, string? SalesRepCode, string? Sponsor, string? Active, string? Created);
+    string? Plan, string? SalesRepCode, string? Sponsor, string? Active, string? Created, string? Missing = null);
 
 public sealed record PlanRef(int Id, string? Name);
 public sealed record AccountRef(string? Status, bool Active);
@@ -19,6 +19,24 @@ public sealed record CustomerSummary(
 
 public sealed record AdminNoteDto(string? Type, string? Note, string? SubmittedBy, string? Date);
 public sealed record NoteTypeDto(int Id, string? Name);
+
+/// <summary>A person who signs in to the account. Never carries password data.</summary>
+public sealed record AccountUserDto(
+    int UserId, string? Email, string? FirstName, string? LastName, string? Phone, string? Role, string? Status,
+    int? MemberId, string? Created, string? LastLogin, int Devices, int ActiveAlerts);
+
+public sealed record UserDeviceDto(int DeviceId, string? Name, string? Make, string? Model, string? Assigned, bool AccountLevel = false);
+
+public sealed record AlertDto(
+    long Id, int? UserId, int? DeviceId, string? Source, string? Type, string? Category, string? Severity,
+    string? Title, string? Body, string? Status, string? Raised, string? ClosedOn, string? ClosedBy,
+    string? CloseReason, string? UserName, string? DeviceName);
+
+public sealed record AlertListDto(int ActiveCount, List<AlertDto>? Items);
+
+/// <summary>One line of the Activity feed. Kind is ticket_opened, ticket_closed, note, charge_paid, charge_declined, device_added, or a logged event.</summary>
+public sealed record ActivityDto(
+    string? When, string? Category, string? Kind, string? Title, string? Detail, string? Meta, string? Tone, int? TicketNumber);
 
 // GET v1/admin/customers/{id}/overview: each section loads on its own.
 public sealed record Section<T>(bool Ok, T? Data, string? Error);

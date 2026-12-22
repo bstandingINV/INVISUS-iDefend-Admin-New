@@ -180,3 +180,19 @@ dialog.modal-wide { width:min(900px, 96vw); }
 .empty { align-items:center; text-align:center; padding:36px 16px; }
 
 @media (max-width:900px) { .row-70-30, .row-3, .row-2, .adv-grid, .note-form { grid-template-columns:1fr; } }
+
+/* Activity tile */
+.chip { text-decoration:none; color:var(--text-2); } .chip.chip-on { background:var(--blue-bg); color:var(--blue-fg); font-weight:600; }
+.dot-amber { background:#C07A20; } .dot-blue { background:#0A6BDD; }
+.activity { max-height:340px; }
+.act { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.act:last-child { border-bottom:0; }
+.act .dot { margin-top:6px; }
+.act-title { font-size:13px; line-height:1.35; }
+.tone-green { color:var(--green-fg); } .tone-red { color:var(--red-fg); } .tone-amber { color:var(--amber-fg); } .tone-blue { color:var(--blue-fg); }
+
+/* Alerts dialog */
+.alert-actions { display:flex; gap:6px; align-items:center; flex-shrink:0; }
+.alert-actions input[type=text] { width:150px; font-size:12px; padding:4px 7px; }
+.alert-item[hidden] { display:none; }
+.chips button.chip { border:0; cursor:pointer; font-family:inherit; }

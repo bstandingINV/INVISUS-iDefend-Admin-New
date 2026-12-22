@@ -1,0 +1,94 @@
+@page
+@model Invisus.Admin.Web.Pages.Customers.UserModel
+@{
+    ViewData["Title"] = "User";
+    var p = Model.Person;
+}
+
+@if (!string.IsNullOrEmpty(Model.Message))
+{
+    <div class="callout callout-green">@Model.Message</div>
+}
+@if (Model.Error != null)
+{
+    <div class="callout callout-red">@Model.Error</div>
+}
+
+@if (p != null)
+{
+    <div class="small" style="margin-bottom:8px"><a asp-page="Detail" asp-route-id="@Model.Id">&larr; Back to account @Model.Id</a></div>
+
+    <div class="tile">
+        <div class="ch-name">
+            <h1>@p.FirstName @p.LastName</h1>
+            @if (p.Role == "owner") { <span class="pill pill-blue">Owner</span> }
+            <span class="pill pill-gray">@(p.Role == "child" ? "No login" : p.Status == "active" ? "Has login" : p.Status)</span>
+            @if (Model.Member != null) { <span class="pill pill-green">Covered</span> }
+        </div>
+        <div style="height:10px"></div>
+        <div class="kv"><span>Email</span><span>@(string.IsNullOrWhiteSpace(p.Email) ? "—" : p.Email)</span></div>
+        <div class="kv"><span>Phone</span><span>@(string.IsNullOrWhiteSpace(p.Phone) ? "—" : p.Phone)</span></div>
+        <div class="kv"><span>Added</span><span>@(DetailModel.ShortDate(p.Created) is { Length: > 0 } added ? added : "—")</span></div>
+        <div class="kv"><span>Last sign-in</span><span>@(DetailModel.ShortDate(p.LastLogin) is { Length: > 0 } seen ? seen : "Never")</span></div>
+        @if (Model.Member != null)
+        {
+            <div class="kv"><span>Monitoring</span><span>@DetailModel.MonitoringText(Model.Member)</span></div>
+        }
+        else
+        {
+            <div class="kv"><span>Monitoring</span><span>Not enrolled</span></div>
+        }
+    </div>
+
+    <div class="row row-2">
+        <div class="tile">
+            <h2>@("Devices" + (Model.Devices.Count > 0 ? " " + Model.Devices.Count : ""))</h2>
+            @if (Model.Devices.Count == 0) { <div class="soon">No devices assigned to this person.</div> }
+            else
+            {
+                <div class="scroll">
+                @foreach (var d in Model.Devices)
+                {
+                    <div class="device">
+                        <span class="grow dname">@d.Name</span>
+                        @if (d.AccountLevel) { <span class="pill pill-gray">Account device</span> }
+                        @if (!string.IsNullOrWhiteSpace(d.Make) || !string.IsNullOrWhiteSpace(d.Model)) { <span class="muted small">@d.Make @d.Model</span> }
+                    </div>
+                }
+                </div>
+            }
+        </div>
+        <div class="tile">
+            <h2>@("Alerts" + (Model.ActiveCount > 0 ? " " + Model.ActiveCount + " active" : ""))</h2>
+            @if (Model.Alerts.Count == 0) { <div class="soon">No alerts for this person.</div> }
+            else
+            {
+                <div class="scroll activity">
+                @foreach (var a in Model.Alerts)
+                {
+                    <div class="act">
+                        <span class="dot dot-@(DetailModel.SevDot(a.Severity))"></span>
+                        <div class="grow">
+                            <div class="act-title"><strong>@a.Title</strong>@if (!string.IsNullOrWhiteSpace(a.DeviceName)) { <span class="muted"> · @a.DeviceName</span> }</div>
+                            @if (!string.IsNullOrWhiteSpace(a.Body)) { <div class="small">@a.Body</div> }
+                            <div class="small muted">@(a.Category + " · raised " + DetailModel.ShortDate(a.Raised) + (a.Status == "active" ? "" : " · " + a.Status))</div>
+                        </div>
+                        <form method="post" asp-page-handler="Alert" asp-route-id="@Model.Id" asp-route-userId="@Model.UserId" class="alert-actions">
+                            <input type="hidden" name="alertId" value="@a.Id" />
+                            @if (a.Status == "active")
+                            {
+                                <button type="submit" name="status" value="resolved" class="btn btn-sm">Resolve</button>
+                                <button type="submit" name="status" value="dismissed" class="btn btn-sm">Dismiss</button>
+                            }
+                            else
+                            {
+                                <button type="submit" name="status" value="active" class="btn btn-sm">Reopen</button>
+                            }
+                        </form>
+                    </div>
+                }
+                </div>
+            }
+        </div>
+    </div>
+}
