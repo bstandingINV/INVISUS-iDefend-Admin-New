@@ -36,7 +36,9 @@ public class IndexModel(ApiClient api) : PageModel
     {
         if (!string.IsNullOrWhiteSpace(Q))
         {
-            Terms = SearchTerms.Classify(Q);
+            // The top bar searches every field: each word must match something. Show the words as chips.
+            foreach (var w in Q.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(6))
+                Terms.Add(new SearchTerm("q", "Matches", w));
         }
         else
         {
@@ -64,7 +66,9 @@ public class IndexModel(ApiClient api) : PageModel
 
         if (Terms.Count == 0) return;
 
-        var query = Terms.ToDictionary(t => t.Param, t => (string?)t.Value);
+        var query = !string.IsNullOrWhiteSpace(Q)
+            ? new Dictionary<string, string?> { ["q"] = Q.Trim() }
+            : Terms.ToDictionary(t => t.Param, t => (string?)t.Value);
         try
         {
             Results = await api.GetAsync<List<CustomerHit>>(QueryHelpers.AddQueryString("v1/admin/customers", query))
