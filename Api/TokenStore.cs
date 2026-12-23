@@ -11,6 +11,10 @@ public sealed class TokenSet
 {
     public string AccessToken { get; set; } = "";
     public string RefreshToken { get; set; } = "";
+
+    /// <summary>The agent's last customer search as a query string ("?q=7100"), for the Back to results link. Server side only.</summary>
+    public string? LastSearch { get; set; }
+    public int LastSearchCount { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
 
     /// <summary>Refresh tokens are one-time use, so only one refresh may run at a time.</summary>

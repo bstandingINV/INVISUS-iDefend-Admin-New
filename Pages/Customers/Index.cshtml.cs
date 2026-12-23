@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace Invisus.Admin.Web.Pages.Customers;
 
-public class IndexModel(ApiClient api) : PageModel
+public class IndexModel(ApiClient api, TokenStore tokens) : PageModel
 {
     /// <summary>The top-bar search box.</summary>
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
@@ -73,6 +73,14 @@ public class IndexModel(ApiClient api) : PageModel
         {
             Results = await api.GetAsync<List<CustomerHit>>(QueryHelpers.AddQueryString("v1/admin/customers", query))
                       ?? new List<CustomerHit>();
+
+            // Remember this search for the "Back to results" link on the account pages (kept on the server, per sign-in).
+            var search = Request.QueryString.Value;
+            if (tokens.Get(User.FindFirst("sid")?.Value) is { } set && !string.IsNullOrEmpty(search) && search.StartsWith('?'))
+            {
+                set.LastSearch = search;
+                set.LastSearchCount = Results.Count;
+            }
         }
         catch (ApiException ex)
         {

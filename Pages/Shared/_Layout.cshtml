@@ -1,9 +1,18 @@
+@inject Invisus.Admin.Web.Api.TokenStore Tokens
 @{
     var signedIn = User.Identity?.IsAuthenticated == true;
     var q = Context.Request.Query["q"].ToString();
     var who = User.Identity?.Name ?? "";
     var initials = string.Concat(who.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])));
     if (initials.Length == 0) { initials = "??"; }
+
+    // "Back to results": on an account page, link to the agent's last search (saved by the search page).
+    var path = Context.Request.Path.Value ?? "";
+    var onAccountPage = path.StartsWith("/Customers/", StringComparison.OrdinalIgnoreCase)
+                        && !path.StartsWith("/Customers/Index", StringComparison.OrdinalIgnoreCase);
+    var lastSet = signedIn && onAccountPage ? Tokens.Get(User.FindFirst("sid")?.Value) : null;
+    var backTo = lastSet?.LastSearch is { Length: > 0 } ls && ls.StartsWith('?') ? "/Customers" + ls : null;
+    var backCount = lastSet?.LastSearchCount ?? 0;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -33,6 +42,10 @@
                 </div>
             </details>
         </div>
+        @if (backTo != null)
+        {
+            <div class="backbar"><a href="@backTo">@("\u2039 Back to results" + (backCount > 0 ? " (" + backCount + ")" : ""))</a></div>
+        }
         @RenderBody()
     </div>
     <dialog id="adv-search" class="modal modal-wide">
