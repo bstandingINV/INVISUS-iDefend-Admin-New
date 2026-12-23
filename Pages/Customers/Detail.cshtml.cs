@@ -12,6 +12,7 @@ public class DetailModel(ApiClient api) : PageModel
     [BindProperty(SupportsGet = true)] public int Id { get; set; }
     [BindProperty(SupportsGet = true)] public string Tab { get; set; } = "monthly";
     [BindProperty(SupportsGet = true)] public string? Filter { get; set; }
+    [BindProperty(SupportsGet = true)] public string Panel { get; set; } = "activity";   // activity | billing | notes
     [BindProperty(SupportsGet = true)] public int ShowAlerts { get; set; }
     [BindProperty] public int NoteTypeId { get; set; }
     [BindProperty] public string? NoteText { get; set; }
@@ -334,6 +335,8 @@ public class DetailModel(ApiClient api) : PageModel
     {
         if (Id <= 0) return NotFound();
         if (!Tabs.Contains(Tab)) Tab = "monthly";
+        Panel = (Panel ?? "").ToLowerInvariant();
+        if (Panel != "billing" && Panel != "notes") Panel = "activity";
 
         Filter = (Filter ?? "").ToLowerInvariant();
         if (!ActivityFilters.Contains(Filter)) Filter = "";
@@ -386,7 +389,7 @@ public class DetailModel(ApiClient api) : PageModel
         if (NoteTypeId <= 0 || string.IsNullOrWhiteSpace(NoteText))
         {
             Message = "Pick a note type and write a note.";
-            return RedirectToPage(new { id });
+            return RedirectToPage(new { id, panel = "notes" });
         }
 
         try
@@ -398,7 +401,7 @@ public class DetailModel(ApiClient api) : PageModel
         {
             Message = ex.Message;
         }
-        return RedirectToPage(new { id });
+        return RedirectToPage(new { id, panel = "notes" });
     }
 
     async Task<(Overview?, string?)> LoadOverviewAsync()

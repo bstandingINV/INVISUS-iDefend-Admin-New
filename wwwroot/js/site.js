@@ -163,3 +163,35 @@
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
   if (dlg.getAttribute('data-open-on-load') === 'true') { apply('active'); dlg.showModal(); }
 })();
+
+(function () {
+  // Activity / Billing / Notes tabs: switch panels without reloading the page.
+  var tabs = document.querySelectorAll('#feed [data-panel]');
+  var bodies = document.querySelectorAll('#feed [data-panel-body]');
+  Array.prototype.forEach.call(tabs, function (t) {
+    t.addEventListener('click', function () {
+      var name = t.getAttribute('data-panel');
+      Array.prototype.forEach.call(tabs, function (x) { x.classList.toggle('on', x === t); });
+      Array.prototype.forEach.call(bodies, function (b) {
+        if (b.getAttribute('data-panel-body') === name) b.removeAttribute('hidden');
+        else b.setAttribute('hidden', 'hidden');
+      });
+    });
+  });
+
+  // Add note dialog
+  var dlg = document.getElementById('add-note');
+  if (!dlg) return;
+  Array.prototype.forEach.call(document.querySelectorAll('[data-open="add-note"]'), function (b) {
+    b.addEventListener('click', function () {
+      if (dlg.open) return;
+      dlg.showModal();
+      var ta = dlg.querySelector('textarea');
+      if (ta) ta.focus();
+    });
+  });
+  Array.prototype.forEach.call(dlg.querySelectorAll('[data-close]'), function (b) {
+    b.addEventListener('click', function () { dlg.close(); });
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+})();

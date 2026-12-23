@@ -161,32 +161,6 @@
 
 <div class="row row-2">
     <div class="tile">
-        <h2>Notes</h2>
-        <form method="post" asp-page-handler="AddNote" asp-route-id="@c.CustomerId" class="note-form">
-            <select asp-for="NoteTypeId" asp-items="@(new SelectList(Model.NoteTypes, "Id", "Name"))">
-                <option value="0">Note type…</option>
-            </select>
-            <textarea asp-for="NoteText" rows="2" maxlength="4000" placeholder="Write a note"></textarea>
-            <button type="submit" class="btn btn-a">Add note</button>
-        </form>
-        @if (Model.Notes.Count == 0)
-        {
-            <div class="soon">No notes yet.</div>
-        }
-        else
-        {
-            <table class="grid">
-                <thead><tr><th>Date</th><th>Type</th><th>By</th><th>Note</th></tr></thead>
-                <tbody>
-                @foreach (var n in Model.Notes)
-                {
-                    <tr><td>@n.Date</td><td>@n.Type</td><td>@n.SubmittedBy</td><td class="wrap">@n.Note</td></tr>
-                }
-                </tbody>
-            </table>
-        }
-    </div>
-    <div class="tile">
         <h2>@("Devices" + (Model.Devices.Count > 0 ? " " + Model.Devices.Count : ""))</h2>
         @if (Model.Extra?.Devices is { Ok: false } || Model.ExtraError != null) { <div class="soon">Could not load devices.</div> }
         else if (Model.Devices.Count == 0) { <div class="soon">No devices.</div> }
@@ -204,103 +178,158 @@
         }
         <div class="soon" style="margin-top:10px">Key codes and support tickets come next.</div>
     </div>
-</div>
-
-<div class="tile">
-    <h2>@("People" + (Model.People.Count > 0 ? " " + Model.People.Count : ""))</h2>
-    @if (Model.UsersError != null && Model.People.Count == 0) { <div class="soon">Could not load people.</div> }
-    else if (Model.People.Count == 0) { <div class="soon">No people yet.</div> }
-    else
-    {
-        @foreach (var p in Model.People)
+    <div class="tile">
+        <h2>@("People" + (Model.People.Count > 0 ? " " + Model.People.Count : ""))</h2>
+        @if (Model.UsersError != null && Model.People.Count == 0) { <div class="soon">Could not load people.</div> }
+        else if (Model.People.Count == 0) { <div class="soon">No people yet.</div> }
+        else
         {
-            <div class="member">
-                <div class="avatar-sm @(p.User?.Role == "owner" || p.Member?.MemberType == "primary" ? "primary" : "")">@DetailModel.Initials(p.First, p.Last)</div>
-                <div class="grow" style="min-width:0">
-                    <div class="mname">
-                        @if (p.User != null) { <a asp-page="User" asp-route-id="@c.CustomerId" asp-route-userId="@p.User.UserId">@p.First @p.Last</a> }
-                        else { <span>@p.First @p.Last</span> }
-                        @if (p.User?.Role == "owner") { <span class="pill pill-blue">Owner</span> }
-                        @if (p.User != null) { <span class="pill pill-gray">@(p.User.Role == "child" ? "No login" : p.User.Status == "active" ? "Has login" : p.User.Status)</span> }
-                        @if (p.Member != null) { <span class="pill pill-green">Covered</span> }
+            @foreach (var p in Model.People)
+            {
+                <div class="member">
+                    <div class="avatar-sm @(p.User?.Role == "owner" || p.Member?.MemberType == "primary" ? "primary" : "")">@DetailModel.Initials(p.First, p.Last)</div>
+                    <div class="grow" style="min-width:0">
+                        <div class="mname">
+                            @if (p.User != null) { <a asp-page="User" asp-route-id="@c.CustomerId" asp-route-userId="@p.User.UserId">@p.First @p.Last</a> }
+                            else { <span>@p.First @p.Last</span> }
+                            @if (p.User?.Role == "owner") { <span class="pill pill-blue">Owner</span> }
+                            @if (p.User != null) { <span class="pill pill-gray">@(p.User.Role == "child" ? "No login" : p.User.Status == "active" ? "Has login" : p.User.Status)</span> }
+                            @if (p.Member != null) { <span class="pill pill-green">Covered</span> }
+                        </div>
+                        <div class="mrole">
+                            @if (!string.IsNullOrWhiteSpace(p.User?.Email)) { <span class="nocap">@p.User!.Email</span> }
+                            @if (!string.IsNullOrWhiteSpace(p.User?.Email) && p.Member != null) { <span> · </span> }
+                            @if (p.Member != null) { <span>@(p.Member.MemberType == "primary" ? "Account holder" : p.Member.MemberType) · @DetailModel.MonitoringText(p.Member)</span> }
+                        </div>
                     </div>
-                    <div class="mrole">
-                        @if (!string.IsNullOrWhiteSpace(p.User?.Email)) { <span class="nocap">@p.User!.Email</span> }
-                        @if (!string.IsNullOrWhiteSpace(p.User?.Email) && p.Member != null) { <span> · </span> }
-                        @if (p.Member != null) { <span>@(p.Member.MemberType == "primary" ? "Account holder" : p.Member.MemberType) · @DetailModel.MonitoringText(p.Member)</span> }
-                    </div>
+                    @if (p.User != null)
+                    {
+                        <div class="small muted">@(p.User.Devices == 1 ? "1 device" : p.User.Devices + " devices")@if (p.User.ActiveAlerts > 0) { <span> · </span><span class="danger-text">@(p.User.ActiveAlerts == 1 ? "1 alert" : p.User.ActiveAlerts + " alerts")</span> }</div>
+                    }
                 </div>
-                @if (p.User != null)
-                {
-                    <div class="small muted">@(p.User.Devices == 1 ? "1 device" : p.User.Devices + " devices")@if (p.User.ActiveAlerts > 0) { <span> · </span><span class="danger-text">@(p.User.ActiveAlerts == 1 ? "1 alert" : p.User.ActiveAlerts + " alerts")</span> }</div>
-                }
-            </div>
-        }
-    }
-</div>
-
-<div class="tile">
-    <h2>Activity</h2>
-    <div class="chips">
-        @foreach (var f in DetailModel.ActivityFilters)
-        {
-            <a class="chip @(f == Model.Filter ? "chip-on" : "")" asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-filter="@f" asp-route-tab="@Model.Tab">@DetailModel.FilterLabel(f)</a>
+            }
         }
     </div>
-    @if (Model.ActivityError != null)
-    {
-        <div class="soon">Could not load activity.</div>
-    }
-    else if (Model.Activity.Count == 0)
-    {
-        <div class="soon">No activity yet.</div>
-    }
-    else
-    {
-        <div class="scroll activity">
-        @foreach (var a in Model.Activity)
-        {
-            <div class="act">
-                <span class="dot dot-@(a.Tone)"></span>
-                <div class="grow">
-                    <div class="act-title">
-                        @if (a.TicketNumber is { } tn) { <strong>#@tn</strong> }
-                        <strong class="tone-@(a.Tone)">@a.Title</strong>
-                        @if (!string.IsNullOrWhiteSpace(a.Detail)) { <span class="muted">· @a.Detail</span> }
-                    </div>
-                    <div class="small muted">
-                        @if (!string.IsNullOrWhiteSpace(a.Meta)) { <span>@a.Meta · </span> }
-                        <span>@DetailModel.ActivityWhen(a.When)</span>
-                    </div>
-                </div>
-                <span class="pill pill-gray">@a.Category</span>
-            </div>
-        }
+</div>
+
+<div class="tile" id="feed">
+    <div class="feed-head">
+        <div class="tabs" role="tablist">
+            <button type="button" role="tab" class="@(Model.Panel == "activity" ? "on" : null)" data-panel="activity">Activity</button>
+            <button type="button" role="tab" class="@(Model.Panel == "billing" ? "on" : null)" data-panel="billing">Billing</button>
+            <button type="button" role="tab" class="@(Model.Panel == "notes" ? "on" : null)" data-panel="notes">Notes</button>
         </div>
-    }
-</div>
+        <button type="button" class="btn btn-sm btn-a" data-open="add-note">+ Add note</button>
+    </div>
 
-<div class="tile">
-    <h2>Transactions</h2>
-    <div class="tabs">
-        @foreach (var t in Model.TabNames)
+    <div data-panel-body="activity" hidden="@(Model.Panel != "activity" ? "hidden" : null)">
+        <div class="chips">
+            @foreach (var f in DetailModel.ActivityFilters)
+            {
+                <a class="chip @(f == Model.Filter ? "chip-on" : "")" asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-filter="@f" asp-route-tab="@Model.Tab" asp-route-panel="activity">@DetailModel.FilterLabel(f)</a>
+            }
+        </div>
+        @if (Model.ActivityError != null)
         {
-            <a asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-tab="@t" class="@(t == Model.Tab ? "on" : "")">@t</a>
+            <div class="soon">Could not load activity.</div>
+        }
+        else if (Model.Activity.Count == 0)
+        {
+            <div class="soon">No activity yet.</div>
+        }
+        else
+        {
+            <div class="scroll activity">
+            @foreach (var a in Model.Activity)
+            {
+                <div class="act">
+                    <span class="dot dot-@(a.Tone)"></span>
+                    <div class="grow">
+                        <div class="act-title">
+                            @if (a.TicketNumber is { } tn) { <strong>#@tn</strong> }
+                            <strong class="@(a.Kind == "alert" ? "" : "tone-" + a.Tone)">@a.Title</strong>
+                            @if (!string.IsNullOrWhiteSpace(a.Detail)) { <span class="muted">· @a.Detail</span> }
+                        </div>
+                        <div class="small muted">
+                            @if (!string.IsNullOrWhiteSpace(a.Meta)) { <span>@a.Meta · </span> }
+                            <span>@DetailModel.ActivityWhen(a.When)</span>
+                        </div>
+                    </div>
+                    <span class="pill pill-gray">@a.Category</span>
+                </div>
+            }
+            </div>
         }
     </div>
-    @if (Model.TransactionsError != null)
-    {
-        <div class="callout callout-red">@Model.TransactionsError</div>
-    }
-    else if (Model.Transactions is { } txs)
-    {
-        <partial name="_JsonTable" model="txs" />
-    }
-    else
-    {
-        <div class="soon">Nothing to show.</div>
-    }
+
+    <div data-panel-body="billing" hidden="@(Model.Panel != "billing" ? "hidden" : null)">
+        <div class="chips">
+            @foreach (var t in Model.TabNames)
+            {
+                <a class="chip @(t == Model.Tab ? "chip-on" : "")" asp-page="Detail" asp-route-id="@c.CustomerId" asp-route-tab="@t" asp-route-filter="@Model.Filter" asp-route-panel="billing" style="text-transform:capitalize">@t</a>
+            }
+        </div>
+        @if (Model.TransactionsError != null)
+        {
+            <div class="callout callout-red">@Model.TransactionsError</div>
+        }
+        else if (Model.Transactions is { } txs)
+        {
+            <partial name="_JsonTable" model="txs" />
+        }
+        else
+        {
+            <div class="soon">Nothing to show.</div>
+        }
+    </div>
+
+    <div data-panel-body="notes" hidden="@(Model.Panel != "notes" ? "hidden" : null)">
+        @if (Model.Notes.Count == 0)
+        {
+            <div class="soon">No notes yet.</div>
+        }
+        else
+        {
+            <div class="scroll activity">
+            <table class="grid">
+                <thead><tr><th>Date</th><th>Type</th><th>By</th><th>Note</th></tr></thead>
+                <tbody>
+                @foreach (var n in Model.Notes)
+                {
+                    <tr><td>@n.Date</td><td>@n.Type</td><td>@n.SubmittedBy</td><td class="wrap">@n.Note</td></tr>
+                }
+                </tbody>
+            </table>
+            </div>
+        }
+    </div>
 </div>
+
+<dialog id="add-note" class="modal modal-sm">
+    <form method="post" asp-page-handler="AddNote" asp-route-id="@c.CustomerId">
+        <div class="modal-head">
+            <strong>Add note</strong>
+            <span class="muted small">@c.FirstName @c.LastName</span>
+            <button type="button" class="x" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid one">
+                <label>Note type
+                    <select asp-for="NoteTypeId" asp-items="@(new SelectList(Model.NoteTypes, "Id", "Name"))" required>
+                        <option value="">Select a type</option>
+                    </select>
+                </label>
+                <label>Note
+                    <textarea asp-for="NoteText" rows="5" maxlength="4000" placeholder="Write a note" required></textarea>
+                </label>
+            </div>
+        </div>
+        <div class="modal-foot">
+            <button type="button" class="btn" data-close>Cancel</button>
+            <button type="submit" class="btn btn-a">Add note</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog id="edit-info" class="modal" data-open-on-load="@(Model.OpenEdit ? "true" : "false")" data-country="@Model.Edit.Country" data-state="@Model.Edit.State">
     <form method="post" asp-page-handler="UpdateInfo" asp-route-id="@c.CustomerId">
