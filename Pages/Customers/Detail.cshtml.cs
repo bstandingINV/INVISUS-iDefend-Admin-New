@@ -262,7 +262,12 @@ public class DetailModel(ApiClient api) : PageModel
                 list.Add(new Person(u, m));
             }
             list.AddRange(Members.Where(m => !used.Contains(m.MemberId)).Select(m => new Person(null, m)));
-            return list;
+            // Owner first, then the members in the order the API sends them (primary, spouse, children oldest to youngest,
+            // then others); a login with no member record goes last.
+            var position = new Dictionary<int, int>();
+            for (var i = 0; i < Members.Count; i++) position[Members[i].MemberId] = i;
+            int Rank(Person p) => p.User?.Role == "owner" ? -1 : p.Member != null && position.TryGetValue(p.Member.MemberId, out var pos) ? pos : int.MaxValue;
+            return list.OrderBy(Rank).ThenBy(p => p.First).ThenBy(p => p.Last).ToList();
         }
     }
 

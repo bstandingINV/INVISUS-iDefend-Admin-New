@@ -225,7 +225,7 @@
                         @if (p.Member != null) { <span class="pill pill-green">Covered</span> }
                     </div>
                     <div class="mrole">
-                        @if (!string.IsNullOrWhiteSpace(p.User?.Email)) { <span>@p.User!.Email</span> }
+                        @if (!string.IsNullOrWhiteSpace(p.User?.Email)) { <span class="nocap">@p.User!.Email</span> }
                         @if (!string.IsNullOrWhiteSpace(p.User?.Email) && p.Member != null) { <span> · </span> }
                         @if (p.Member != null) { <span>@(p.Member.MemberType == "primary" ? "Account holder" : p.Member.MemberType) · @DetailModel.MonitoringText(p.Member)</span> }
                     </div>
