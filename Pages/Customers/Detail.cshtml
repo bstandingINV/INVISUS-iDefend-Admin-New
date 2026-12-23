@@ -81,7 +81,7 @@
 </div>
 
 <div class="row row-70-30">
-    <div class="row row-3" style="margin-bottom:0">
+    <div class="row row-2" style="margin-bottom:0">
         <div class="tile tight h210">
             <div class="tile-head-split"><h2>Subscription</h2><button type="button" class="btn btn-sm" disabled title="Not available yet">Change plan</button></div>
             <div style="font-size:13px; font-weight:600; margin-bottom:3px">@(c.Plan?.Name ?? "—")</div>
@@ -125,26 +125,6 @@
                 <button type="button" class="btn btn-sm btn-block" disabled title="Super admin only">Update payment</button>
             }
         </div>
-        <div class="tile h210">
-            <h2>@("Members" + (Model.Members.Count > 0 ? " " + Model.Members.Count : ""))</h2>
-            @if (Model.Extra?.Members is { Ok: false } || Model.ExtraError != null) { <div class="soon">Could not load members.</div> }
-            else if (Model.Members.Count == 0) { <div class="soon">No members.</div> }
-            else
-            {
-                <div class="scroll">
-                @foreach (var m in Model.Members)
-                {
-                    <div class="member">
-                        <div class="avatar-sm @(m.MemberType == "primary" ? "primary" : "")">@DetailModel.Initials(m.FirstName, m.LastName)</div>
-                        <div class="grow" style="min-width:0">
-                            <div class="mname">@m.FirstName @m.LastName</div>
-                            <div class="mrole">@(m.MemberType == "primary" ? "Account holder" : m.MemberType)</div>
-                        </div>
-                    </div>
-                }
-                </div>
-            }
-        </div>
     </div>
     <div class="tile h210">
         <div style="font-size:12px; font-weight:600; margin-bottom:8px">Features status</div>
@@ -179,9 +159,9 @@
         <div class="soon" style="margin-top:10px">Key codes and support tickets come next.</div>
     </div>
     <div class="tile">
-        <h2>@("People" + (Model.People.Count > 0 ? " " + Model.People.Count : ""))</h2>
-        @if (Model.UsersError != null && Model.People.Count == 0) { <div class="soon">Could not load people.</div> }
-        else if (Model.People.Count == 0) { <div class="soon">No people yet.</div> }
+        <h2>@("Members" + (Model.People.Count > 0 ? " " + Model.People.Count : ""))</h2>
+        @if (Model.UsersError != null && Model.People.Count == 0) { <div class="soon">Could not load members.</div> }
+        else if (Model.People.Count == 0) { <div class="soon">No members yet.</div> }
         else
         {
             @foreach (var p in Model.People)
