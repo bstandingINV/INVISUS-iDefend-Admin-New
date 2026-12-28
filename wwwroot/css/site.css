@@ -55,6 +55,9 @@ button.link { background:none; border:0; padding:0; font:inherit; font-size:11px
 .kv { display:flex; justify-content:space-between; gap:7px; font-size:12px; line-height:1.35; padding:1.5px 0; color:var(--text-2); min-width:0; }
 .kv > span:first-child { white-space:nowrap; flex-shrink:0; }
 .kv > span:last-child { color:var(--text); text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* label and value side by side, e.g. "Email: name@example.com" */
+.kv.kv-inline { justify-content:flex-start; }
+.kv.kv-inline > span:last-child { text-align:left; white-space:normal; }
 .caps { font-size:10px; letter-spacing:.05em; color:var(--muted); font-weight:600; text-transform:uppercase; }
 .muted { color:var(--muted); } .small { font-size:12px; }
 .callout { border-radius:7px; padding:9px 11px; font-size:11px; line-height:1.55; margin-bottom:11px; }

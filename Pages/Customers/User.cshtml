@@ -26,17 +26,17 @@
             @if (Model.Member != null) { <span class="pill pill-green">Covered</span> }
         </div>
         <div style="height:10px"></div>
-        <div class="kv"><span>Email</span><span>@(string.IsNullOrWhiteSpace(p.Email) ? "—" : p.Email)</span></div>
-        <div class="kv"><span>Phone</span><span>@(string.IsNullOrWhiteSpace(p.Phone) ? "—" : p.Phone)</span></div>
-        <div class="kv"><span>Added</span><span>@(DetailModel.ShortDate(p.Created) is { Length: > 0 } added ? added : "—")</span></div>
-        <div class="kv"><span>Last sign-in</span><span>@(DetailModel.ShortDate(p.LastLogin) is { Length: > 0 } seen ? seen : "Never")</span></div>
+        <div class="kv kv-inline"><span>Email:</span><span>@(string.IsNullOrWhiteSpace(p.Email) ? "—" : p.Email)</span></div>
+        <div class="kv kv-inline"><span>Phone:</span><span>@(string.IsNullOrWhiteSpace(p.Phone) ? "—" : p.Phone)</span></div>
+        <div class="kv kv-inline"><span>Added:</span><span>@(DetailModel.ShortDate(p.Created) is { Length: > 0 } added ? added : "—")</span></div>
+        <div class="kv kv-inline"><span>Last sign-in:</span><span>@(DetailModel.ShortDate(p.LastLogin) is { Length: > 0 } seen ? seen : "Never")</span></div>
         @if (Model.Member != null)
         {
-            <div class="kv"><span>Monitoring</span><span>@DetailModel.MonitoringText(Model.Member)</span></div>
+            <div class="kv kv-inline"><span>Monitoring:</span><span>@DetailModel.MonitoringText(Model.Member)</span></div>
         }
         else
         {
-            <div class="kv"><span>Monitoring</span><span>Not enrolled</span></div>
+            <div class="kv kv-inline"><span>Monitoring:</span><span>Not enrolled</span></div>
         }
     </div>
 
