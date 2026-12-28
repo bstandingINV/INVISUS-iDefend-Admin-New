@@ -27,6 +27,12 @@ public sealed record AccountUserDto(
 
 public sealed record UserDeviceDto(int DeviceId, string? Name, string? Make, string? Model, string? Assigned, bool AccountLevel = false);
 
+public sealed record DeviceProtectionDto(
+    int DeviceId, string? Name, string? Platform, string? OsVersion, string? DeviceModel, string? AppVersion,
+    string? LastHeartbeat, bool PushEnabled, bool? RealtimeOn, string? AntivirusVersion, string? DefinitionsDate);
+
+public sealed record ProtectionActivityDto(string? Occurred, string? Kind, int? DeviceId, string? Title, string? Detail);
+
 public sealed record AlertDto(
     long Id, int? UserId, int? DeviceId, string? Source, string? Type, string? Category, string? Severity,
     string? Title, string? Body, string? Status, string? Raised, string? ClosedOn, string? ClosedBy,

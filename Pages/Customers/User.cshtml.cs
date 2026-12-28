@@ -16,6 +16,9 @@ public class UserModel(ApiClient api) : PageModel
     public List<UserDeviceDto> Devices { get; private set; } = [];
     public List<AlertDto> Alerts { get; private set; } = [];
     public int ActiveCount { get; private set; }
+    public Dictionary<int, DeviceProtectionDto> Protection { get; private set; } = [];
+    public List<ProtectionActivityDto> Activity { get; private set; } = [];
+    public string? ProtectionError { get; private set; }
     public string? Error { get; private set; }
 
     public async Task<IActionResult> OnGetAsync()
@@ -40,7 +43,25 @@ public class UserModel(ApiClient api) : PageModel
             Error = ex.Message;
         }
         if (Person == null && Error == null) return NotFound();
+        if (Person != null) await LoadProtectionAsync();
         return Page();
+    }
+
+    // Loaded apart from the rest, so the page still works where the protection endpoints aren't deployed yet.
+    private async Task LoadProtectionAsync()
+    {
+        try
+        {
+            var details = api.GetAsync<List<DeviceProtectionDto>>($"v1/admin/customers/{Id}/users/{UserId}/protection");
+            var activity = api.GetAsync<List<ProtectionActivityDto>>($"v1/admin/customers/{Id}/users/{UserId}/activity?max=50");
+            await Task.WhenAll(details, activity);
+            Protection = (details.Result ?? []).GroupBy(d => d.DeviceId).ToDictionary(g => g.Key, g => g.First());
+            Activity = activity.Result ?? [];
+        }
+        catch (ApiException ex)
+        {
+            ProtectionError = ex.Message;
+        }
     }
 
     public async Task<IActionResult> OnPostAlertAsync(int id, int userId, long alertId, string? status, string? reason)

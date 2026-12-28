@@ -49,11 +49,17 @@
                 <div class="scroll">
                 @foreach (var d in Model.Devices)
                 {
+                    var info = Model.Protection.GetValueOrDefault(d.DeviceId);
                     <div class="device">
                         <span class="grow dname">@d.Name</span>
                         @if (d.AccountLevel) { <span class="pill pill-gray">Account device</span> }
+                        @if (info?.RealtimeOn is { } on) { <span class="pill @(on ? "pill-green" : "pill-gray")">@(on ? "Antivirus on" : "Antivirus off")</span> }
                         @if (!string.IsNullOrWhiteSpace(d.Make) || !string.IsNullOrWhiteSpace(d.Model)) { <span class="muted small">@d.Make @d.Model</span> }
                     </div>
+                    @if (!string.IsNullOrWhiteSpace(info?.Platform))
+                    {
+                        <div class="small muted">@(string.Join(" · ", new[] { info.OsVersion ?? info.Platform, info.DeviceModel, info.AppVersion is null ? null : "app " + info.AppVersion, DetailModel.ShortDate(info.LastHeartbeat) is { Length: > 0 } last ? "last seen " + last : null }.Where(x => !string.IsNullOrWhiteSpace(x))))</div>
+                    }
                 }
                 </div>
             }
@@ -90,5 +96,27 @@
                 </div>
             }
         </div>
+    </div>
+
+    <div class="tile">
+        <h2>Recent protection activity</h2>
+        @if (Model.ProtectionError != null) { <div class="soon">Couldn't load protection details: @Model.ProtectionError</div> }
+        else if (Model.Activity.Count == 0) { <div class="soon">No activity for this person.</div> }
+        else
+        {
+            <div class="scroll activity">
+            @foreach (var a in Model.Activity)
+            {
+                var device = a.DeviceId is { } did ? Model.Devices.FirstOrDefault(d => d.DeviceId == did)?.Name : null;
+                <div class="act">
+                    <span class="dot dot-gray"></span>
+                    <div class="grow">
+                        <div class="act-title"><strong>@a.Title</strong>@if (!string.IsNullOrWhiteSpace(device)) { <span class="muted"> · @device</span> }</div>
+                        <div class="small muted">@(DetailModel.ShortDate(a.Occurred) + (string.IsNullOrWhiteSpace(a.Detail) ? "" : " · " + a.Detail))</div>
+                    </div>
+                </div>
+            }
+            </div>
+        }
     </div>
 }
