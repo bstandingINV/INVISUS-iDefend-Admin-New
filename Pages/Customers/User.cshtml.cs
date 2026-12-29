@@ -19,6 +19,7 @@ public class UserModel(ApiClient api) : PageModel
     public Dictionary<int, DeviceProtectionDto> Protection { get; private set; } = [];
     public List<ProtectionActivityDto> Activity { get; private set; } = [];
     public string? ProtectionError { get; private set; }
+    public AppLimitDto? AppLimit { get; private set; }
     public string? Error { get; private set; }
 
     public async Task<IActionResult> OnGetAsync()
@@ -44,6 +45,7 @@ public class UserModel(ApiClient api) : PageModel
         }
         if (Person == null && Error == null) return NotFound();
         if (Person != null) await LoadProtectionAsync();
+        if (Person != null) await LoadAppLimitAsync();
         return Page();
     }
 
@@ -62,6 +64,26 @@ public class UserModel(ApiClient api) : PageModel
         {
             ProtectionError = ex.Message;
         }
+    }
+
+    private async Task LoadAppLimitAsync()
+    {
+        try { AppLimit = await api.GetAsync<AppLimitDto>($"v1/admin/customers/{Id}/app-limit"); }
+        catch (ApiException) { /* not deployed yet: the count is just left off */ }
+    }
+
+    public async Task<IActionResult> OnPostDeactivateAsync(int id, int userId, int deviceId)
+    {
+        try
+        {
+            await api.PostAsync($"v1/admin/customers/{id}/devices/{deviceId}/deactivate-app", new { });
+            Message = "App deactivated. Its slot is free.";
+        }
+        catch (ApiException ex)
+        {
+            Message = ex.Message;
+        }
+        return RedirectToPage(new { id, userId });
     }
 
     public async Task<IActionResult> OnPostAlertAsync(int id, int userId, long alertId, string? status, string? reason)

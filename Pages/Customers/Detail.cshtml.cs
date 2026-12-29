@@ -25,6 +25,7 @@ public class DetailModel(ApiClient api) : PageModel
     public string? AlertError { get; set; }
     public List<AccountUserDto> Users { get; set; } = [];
     public string? UsersError { get; set; }
+    public AppLimitDto? AppLimit { get; private set; }
     public List<AlertDto> AllAlerts => AlertData?.Items ?? [];
     public List<AlertDto> ActiveAlerts => AllAlerts.Where(a => a.Status == "active").ToList();
     public List<ActivityDto> Activity { get; set; } = [];
@@ -81,7 +82,12 @@ public class DetailModel(ApiClient api) : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var result = await LoadAsync();
-        if (result is PageResult) FillEditFromProfile();
+        if (result is PageResult)
+        {
+            FillEditFromProfile();
+            try { AppLimit = await api.GetAsync<AppLimitDto>($"v1/admin/customers/{Id}/app-limit"); }
+            catch (ApiException) { /* not deployed yet: the count is just left off */ }
+        }
         return result;
     }
 

@@ -31,6 +31,8 @@ public sealed record DeviceProtectionDto(
     int DeviceId, string? Name, string? Platform, string? OsVersion, string? DeviceModel, string? AppVersion,
     string? LastHeartbeat, bool PushEnabled, bool? RealtimeOn, string? AntivirusVersion, string? DefinitionsDate);
 
+public sealed record AppLimitDto(int? Limit, int Used, int? Remaining);
+
 public sealed record ProtectionActivityDto(string? Occurred, string? Kind, int? DeviceId, string? Title, string? Detail);
 
 public sealed record AlertDto(

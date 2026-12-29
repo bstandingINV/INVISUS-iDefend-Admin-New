@@ -43,6 +43,10 @@
     <div class="row row-2">
         <div class="tile">
             <h2>@("Devices" + (Model.Devices.Count > 0 ? " " + Model.Devices.Count : ""))</h2>
+            @if (Model.AppLimit is { } limit)
+            {
+                <div class="small muted">@("Account: " + limit.Used + (limit.Limit is { } max ? " of " + max : "") + " apps activated")</div>
+            }
             @if (Model.Devices.Count == 0) { <div class="soon">No devices assigned to this person.</div> }
             else
             {
@@ -59,6 +63,14 @@
                     @if (!string.IsNullOrWhiteSpace(info?.Platform))
                     {
                         <div class="small muted">@(string.Join(" · ", new[] { info.OsVersion ?? info.Platform, info.DeviceModel, info.AppVersion is null ? null : "app " + info.AppVersion, DetailModel.ShortDate(info.LastHeartbeat) is { Length: > 0 } last ? "last seen " + last : null }.Where(x => !string.IsNullOrWhiteSpace(x))))</div>
+                        <details class="small">
+                            <summary>Deactivate app</summary>
+                            <form method="post" asp-page-handler="Deactivate" asp-route-id="@Model.Id" asp-route-userId="@Model.UserId">
+                                <input type="hidden" name="deviceId" value="@d.DeviceId" />
+                                <span>Frees one app slot. The phone can't turn itself back on.</span>
+                                <button type="submit" class="btn btn-sm btn-danger">Confirm deactivate</button>
+                            </form>
+                        </details>
                     }
                 }
                 </div>
